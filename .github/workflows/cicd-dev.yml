@@ -1,17 +1,16 @@
-# .github/workflows/deploy.yml
+# .github/workflows/cicd-dev.yml
 name: Build and Deploy
+
 on:
   push:
-    branches: [develop]
+    branches: [main]
 
 env:
-  REGISTRY: ghcr.io
   IMAGE_NAME: ghcr.io/wanchai3291/products-management
 
 jobs:
-  build-and-deploy:
+  build-and-push:
     runs-on: ubuntu-latest
-
     permissions:
       contents: read
       packages: write
@@ -35,18 +34,3 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
-
-      - name: Setup kubectl
-        uses: azure/setup-kubectl@v3
-
-      - name: Set kubeconfig
-        run: |
-          mkdir -p ~/.kube
-          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
-
-      - name: Deploy to K8s
-        run: |
-          kubectl set image deployment/products-management \
-            products-management=${{ env.IMAGE_NAME }}:${{ github.sha }}
-
-          kubectl rollout status deployment/products-management
