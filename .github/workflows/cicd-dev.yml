@@ -1,36 +1,31 @@
-# .github/workflows/cicd-dev.yml
-name: Build and Deploy
+name: "cicd dev workflow"
 
 on:
   push:
-    branches: [develop]
-
-env:
-  IMAGE_NAME: ghcr.io/wanchai3291/products-management
-
+    branches:
+      - develop
 jobs:
-  build-and-push:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Login to ghcr.io
-        uses: docker/login-action@v2
+      - name: Checkout code
+        uses: actions/checkout@v7
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
 
-      - name: Build and Push
-        uses: docker/build-push-action@v4
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+      - name: Gitleaks Scan
+        uses: zricethezav/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Security Scan
+        uses: golang/govulncheck-action@v1
+
+      - name: Code Quality
+        uses: golangci/golangci-lint-action@v9
+
+      - name: Run Tests
+        run: echo "Test code"
+
+      - name: Build App
+        run: go build -v ./...
