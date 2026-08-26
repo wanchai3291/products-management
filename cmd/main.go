@@ -20,7 +20,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to connect to mongodb: %v", err)
 	}
-	defer client.Disconnect(context.Background())
+	defer func() {
+		if err := client.Disconnect(context.Background()); err != nil {
+			log.Printf("failed to disconnect from mongodb: %v", err)
+		}
+	}()
 
 	collection := client.Database(cfg.MongoDB).Collection("products")
 
@@ -31,5 +35,7 @@ func main() {
 	r := gin.Default()
 	router.SetupRoutes(r, productHandler)
 
-	r.Run(":" + cfg.Port)
+	if err := r.Run(":" + cfg.Port); err != nil {
+		log.Fatalf("failed to run server: %v", err)
+	}
 }

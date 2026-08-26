@@ -1,6 +1,7 @@
 package config
 
 import (
+	"log"
 	"os"
 	"strings"
 
@@ -14,7 +15,9 @@ type Config struct {
 }
 
 func Load() Config {
-	godotenv.Load()
+	if err := godotenv.Load(); err != nil {
+		log.Printf("no .env file loaded: %v", err)
+	}
 
 	uri := os.Getenv("MONGO_DB_URL")
 	uri = strings.Replace(uri, "<db_username>", os.Getenv("MONGO_DB_USERNAME"), 1)
