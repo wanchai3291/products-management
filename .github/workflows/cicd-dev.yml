@@ -1,12 +1,36 @@
-name: "cicd dev workflow"
+# .github/workflows/cicd-dev.yml
+name: Build and Deploy
 
 on:
   push:
-    branches:
-      - develop
+    branches: [develop]
+
+env:
+  IMAGE_NAME: ghcr.io/wanchai3291/products-management
+
 jobs:
-  build:
+  build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
     steps:
-      - name: Checkout code
-        run: echo "Checkout code"
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Login to ghcr.io
+        uses: docker/login-action@v2
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
