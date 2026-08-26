@@ -1,10 +1,12 @@
 package model
 
+import "go.mongodb.org/mongo-driver/bson/primitive"
+
 type Product struct {
-	ID       int     `json:"id"`
-	Name     string  `json:"name"`
-	Category string  `json:"category"`
-	Price    float64 `json:"price"`
-	Stock    int     `json:"stock"`
-	ImageURL string  `json:"image_url"`
+	ID       primitive.ObjectID `bson:"_id,omitempty" json:"id,omitempty"`
+	Name     string             `bson:"name" json:"name"`
+	Category string             `bson:"category" json:"category"`
+	Price    float64            `bson:"price" json:"price"`
+	Stock    int                `bson:"stock" json:"stock"`
+	ImageURL string             `bson:"image_url" json:"image_url"`
 }

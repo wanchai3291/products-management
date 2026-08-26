@@ -1,9 +1,11 @@
 package handler
 
 import (
-	"strconv"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"products-management/internal/model"
 	"products-management/internal/service"
 )
 
@@ -16,22 +18,53 @@ func NewProductHandler(service *service.ProductService) *ProductHandler {
 }
 
 func (h *ProductHandler) ListProducts(c *gin.Context) {
-	products := h.service.ListProducts()
-	c.JSON(200, gin.H{
-		"products": products,
-	})
+	products, err := h.service.ListProducts(c.Request.Context())
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	respondJSON(c, http.StatusOK, "products", products)
 }
 
 func (h *ProductHandler) GetProduct(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
+	product, err := h.service.GetProduct(c.Request.Context(), c.Param("id"))
 	if err != nil {
-		c.JSON(400, gin.H{"error": "Invalid product id"})
+		respondError(c, err)
 		return
 	}
-	product := h.service.GetProduct(id)
-	if product == nil {
-		c.JSON(404, gin.H{"error": "Product not found"})
+	respondJSON(c, http.StatusOK, "product", product)
+}
+
+func (h *ProductHandler) CreateProduct(c *gin.Context) {
+	var product model.Product
+	if err := c.ShouldBindJSON(&product); err != nil {
+		respondValidationError(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"product": product})
+	if err := h.service.CreateProduct(c.Request.Context(), &product); err != nil {
+		respondError(c, err)
+		return
+	}
+	respondJSON(c, http.StatusCreated, "product", product)
+}
+
+func (h *ProductHandler) UpdateProduct(c *gin.Context) {
+	var product model.Product
+	if err := c.ShouldBindJSON(&product); err != nil {
+		respondValidationError(c, err)
+		return
+	}
+	if err := h.service.UpdateProduct(c.Request.Context(), c.Param("id"), &product); err != nil {
+		respondError(c, err)
+		return
+	}
+	respondJSON(c, http.StatusOK, "product", product)
+}
+
+func (h *ProductHandler) DeleteProduct(c *gin.Context) {
+	if err := h.service.DeleteProduct(c.Request.Context(), c.Param("id")); err != nil {
+		respondError(c, err)
+		return
+	}
+	respondNoContent(c)
 }
